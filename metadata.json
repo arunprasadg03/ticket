@@ -1,0 +1,6 @@
+{
+  "name": "AI Ticket Booking Assistant",
+  "description": "An interactive AI-powered travel ticket booking assistant for flights, trains, and buses with real-time detail collection, date validation, and instant booking summary confirmation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
