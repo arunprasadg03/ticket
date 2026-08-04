@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "booking": {
+      "title": "Booking",
+      "description": "Represents a travel ticket booking (Flight, Train, or Bus)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the booking"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID or anonymous session ID"
+        },
+        "pnr": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "PNR or booking reference number"
+        },
+        "travelType": {
+          "type": "string",
+          "enum": ["Flight", "Train", "Bus"],
+          "description": "Type of transport"
+        },
+        "from": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Departure city"
+        },
+        "to": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Destination city"
+        },
+        "travelDate": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Departure date"
+        },
+        "returnDate": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Return date if round-trip or N/A"
+        },
+        "passengersCount": {
+          "type": "integer",
+          "description": "Total number of passengers"
+        },
+        "passengerNames": {
+          "type": "array",
+          "description": "Names of passengers"
+        },
+        "classPreference": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Seating or travel class preference"
+        },
+        "budget": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Target budget"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED", "CANCELLED"],
+          "description": "Booking status"
+        },
+        "seats": {
+          "type": "array",
+          "description": "Assigned seat numbers"
+        },
+        "totalAmount": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Price / total amount"
+        },
+        "bookedAt": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "ISO timestamp of booking"
+        }
+      },
+      "required": ["travelType", "from", "to", "travelDate", "status"]
+    }
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/booking"
+      },
+      "description": "Collection of all ticket bookings"
+    }
+  }
+}

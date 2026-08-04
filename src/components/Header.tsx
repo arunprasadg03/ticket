@@ -1,11 +1,15 @@
 import React from 'react';
-import { Plane, Ticket, RotateCcw, Sparkles, SlidersHorizontal } from 'lucide-react';
+import { Plane, Ticket, RotateCcw, Sparkles, SlidersHorizontal, LogIn, LogOut, User } from 'lucide-react';
+import { User as FirebaseUser } from 'firebase/auth';
 
 interface HeaderProps {
   onNewBooking: () => void;
   onOpenHistory: () => void;
   onOpenQuickForm: () => void;
   savedBookingsCount: number;
+  currentUser: FirebaseUser | null;
+  onLogin: () => void;
+  onLogout: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -13,6 +17,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenHistory,
   onOpenQuickForm,
   savedBookingsCount,
+  currentUser,
+  onLogin,
+  onLogout,
 }) => {
   return (
     <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 text-slate-100 shadow-md">
@@ -26,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex items-center space-x-2">
               <h1 className="text-lg font-bold tracking-tight text-white">AI Ticket Booking Assistant</h1>
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <Sparkles className="w-3 h-3 mr-1" /> Ready
+                <Sparkles className="w-3 h-3 mr-1" /> Firestore Sync
               </span>
             </div>
             <p className="text-xs text-slate-400 hidden sm:block">
@@ -37,6 +44,36 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Action Buttons */}
         <div className="flex items-center space-x-2">
+          {currentUser ? (
+            <div className="flex items-center space-x-2 mr-2">
+              <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700/60 text-xs text-slate-200">
+                {currentUser.photoURL ? (
+                  <img src={currentUser.photoURL} alt="Avatar" className="w-4 h-4 rounded-full" />
+                ) : (
+                  <User className="w-3.5 h-3.5 text-indigo-400" />
+                )}
+                <span className="hidden lg:inline font-medium truncate max-w-[100px]">
+                  {currentUser.displayName || currentUser.email || 'User'}
+                </span>
+              </div>
+              <button
+                onClick={onLogout}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition-colors border border-slate-700/60"
+                title="Sign Out"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={onLogin}
+              className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 transition-colors border border-slate-700/60 mr-1"
+            >
+              <LogIn className="w-3.5 h-3.5 mr-1.5 text-indigo-400" />
+              <span>Sign In</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenQuickForm}
             className="hidden md:inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white transition-colors border border-slate-700/60"
@@ -71,3 +108,4 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+

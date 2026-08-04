@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && (request.auth.uid == userId || userId == null || userId == '');
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBooking(data) {
+      return data.travelType in ['Flight', 'Train', 'Bus']
+        && data.from is string && data.from.size() > 0 && data.from.size() <= 100
+        && data.to is string && data.to.size() > 0 && data.to.size() <= 100
+        && data.travelDate is string && data.travelDate.size() <= 30
+        && (data.status == 'CONFIRMED' || data.status == 'CANCELLED' || data.status == 'PENDING')
+        && (data.passengersCount == null || (data.passengersCount is int && data.passengersCount >= 1 && data.passengersCount <= 20))
+        && (data.passengerNames == null || data.passengerNames is list)
+        && (data.classPreference == null || (data.classPreference is string && data.classPreference.size() <= 50))
+        && (data.budget == null || (data.budget is string && data.budget.size() <= 50))
+        && (data.pnr == null || (data.pnr is string && data.pnr.size() <= 16));
+    }
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Bookings collection
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (
+        !('userId' in resource.data) || resource.data.userId == null || resource.data.userId == '' || resource.data.userId == request.auth.uid || isSignedIn()
+      );
+
+      allow list: if isSignedIn() || resource.data.userId == null || resource.data.userId == '';
+
+      allow create: if isValidId(bookingId) 
+        && isValidBooking(incoming())
+        && (incoming().userId == null || incoming().userId == '' || (isSignedIn() && incoming().userId == request.auth.uid));
+
+      allow update: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && (
+          (existing().userId == null || existing().userId == '' || existing().userId == request.auth.uid)
+        );
+
+      allow delete: if isValidId(bookingId)
+        && (existing().userId == null || existing().userId == '' || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+  }
+}

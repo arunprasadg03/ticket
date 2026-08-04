@@ -1,6 +1,7 @@
 export type TravelType = 'Flight' | 'Train' | 'Bus';
 
 export interface BookingData {
+  userId?: string;
   travelType: TravelType | null;
   from: string | null;
   to: string | null;

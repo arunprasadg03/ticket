@@ -6,6 +6,16 @@ import { ConfirmedTicketModal } from './components/ConfirmedTicketModal';
 import { BookingHistoryModal } from './components/BookingHistoryModal';
 import { InteractiveFormModal } from './components/InteractiveFormModal';
 import { BookingData, ChatMessage, ConfirmedBooking, TravelType } from './types';
+import {
+  auth,
+  loginWithGoogle,
+  logoutUser,
+  saveBookingToFirestore,
+  deleteBookingFromFirestore,
+  subscribeToBookings,
+  testFirestoreConnection,
+} from './lib/firebase';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 
 const INITIAL_BOOKING_STATE: BookingData = {
   travelType: null,
@@ -25,6 +35,7 @@ export default function App() {
   const [currentBooking, setCurrentBooking] = useState<BookingData>(INITIAL_BOOKING_STATE);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
 
   // Saved confirmed bookings history
   const [savedBookings, setSavedBookings] = useState<ConfirmedBooking[]>(() => {
@@ -42,7 +53,33 @@ export default function App() {
   const [showQuickFormModal, setShowQuickFormModal] = useState<boolean>(false);
   const [editFocusField, setEditFocusField] = useState<keyof BookingData | null>(null);
 
-  // Sync saved bookings with localStorage
+  // Test Firestore Connection on boot
+  useEffect(() => {
+    testFirestoreConnection();
+  }, []);
+
+  // Listen for Auth state
+  useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+    });
+    return () => unsubscribeAuth();
+  }, []);
+
+  // Subscribe to real-time Firestore bookings
+  useEffect(() => {
+    const unsubscribeFirestore = subscribeToBookings((firestoreBookings) => {
+      if (firestoreBookings && firestoreBookings.length > 0) {
+        setSavedBookings(firestoreBookings);
+      }
+    });
+
+    return () => {
+      if (unsubscribeFirestore) unsubscribeFirestore();
+    };
+  }, [currentUser]);
+
+  // Sync saved bookings with localStorage as client cache fallback
   useEffect(() => {
     try {
       localStorage.setItem('ai_ticket_saved_bookings', JSON.stringify(savedBookings));
@@ -133,8 +170,8 @@ Where would you like to travel, or what travel mode do you prefer?`,
     handleSendMessage('Confirm');
   };
 
-  // Helper to construct official ticket record
-  const issueConfirmedTicket = (b: BookingData) => {
+  // Helper to construct official ticket record and save to Firestore
+  const issueConfirmedTicket = async (b: BookingData) => {
     const pnr = Math.random().toString(36).substring(2, 8).toUpperCase();
     const count = b.passengersCount || 1;
     const seatsArray = Array.from({ length: count }, (_, i) => `${12 + i}${['A', 'B', 'C', 'D'][i % 4]}`);
@@ -153,6 +190,9 @@ Where would you like to travel, or what travel mode do you prefer?`,
 
     setSavedBookings((prev) => [newTicket, ...prev]);
     setActiveTicket(newTicket);
+
+    // Save synchronously to Firestore
+    await saveBookingToFirestore(newTicket);
   };
 
   // Reset Session
@@ -185,6 +225,15 @@ Where would you like to travel, or what travel mode do you prefer?`,
     handleSendMessage(`I updated my details: ${changeSummary}`);
   };
 
+  const handleClearHistory = async () => {
+    for (const booking of savedBookings) {
+      if (booking.id) {
+        await deleteBookingFromFirestore(booking.id);
+      }
+    }
+    setSavedBookings([]);
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       {/* Top Header */}
@@ -196,6 +245,9 @@ Where would you like to travel, or what travel mode do you prefer?`,
           setShowQuickFormModal(true);
         }}
         savedBookingsCount={savedBookings.length}
+        currentUser={currentUser}
+        onLogin={loginWithGoogle}
+        onLogout={logoutUser}
       />
 
       {/* Main Layout Grid */}
@@ -240,7 +292,7 @@ Where would you like to travel, or what travel mode do you prefer?`,
             setActiveTicket(ticket);
             setShowHistoryModal(false);
           }}
-          onClearHistory={() => setSavedBookings([])}
+          onClearHistory={handleClearHistory}
           onClose={() => setShowHistoryModal(false)}
         />
       )}
@@ -257,3 +309,4 @@ Where would you like to travel, or what travel mode do you prefer?`,
     </div>
   );
 }
+
